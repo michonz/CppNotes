@@ -1,13 +1,13 @@
 :root {
-  --bg: #f6f8fa;
+  --bg: #fdfae6;
   --surface: #ffffff;
-  --sidebar-bg: #eef2f6;
-  --border: #d8dee6;
+  --sidebar-bg: #f7f1d0;
+  --border: #e5ddb8;
   --text: #1f2933;
   --text-muted: #52606d;
   --accent: #0f62fe;
   --accent-soft: #e6f0ff;
-  --hover-bg: #e2e8f0;
+  --hover-bg: #efe6bc;
   --code-bg: #1e242b;
   --code-header-bg: #272f38;
   --code-text: #e6edf3;
@@ -220,12 +220,12 @@ body {
 }
 
 .accordion-summary:hover {
-  border-color: #c1cad6;
-  background: #fbfcfe;
+  border-color: #d6cba0;
+  background: #fffdf5;
 }
 
 .accordion[open] > .accordion-summary {
-  border-color: #c5d3e8;
+  border-color: #d6c88e;
 }
 
 .accordion-summary::before {
@@ -617,7 +617,7 @@ body {
 }
 
 .note-body tbody tr:nth-child(even) {
-  background: #fafbfc;
+  background: #fdfcf2;
 }
 
 /* Ordered list */
