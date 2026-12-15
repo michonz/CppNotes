@@ -34,6 +34,218 @@ INLINE_TOKEN_RE = re.compile(
     r"(``(?:[^`]|`(?!`))+``|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))"
 )
 
+CPP_LANGS = {"cpp", "c++", "cc", "cxx", "c", "h", "hpp"}
+CPP_KEYWORDS = {
+    "if",
+    "else",
+    "for",
+    "while",
+    "do",
+    "switch",
+    "case",
+    "default",
+    "break",
+    "continue",
+    "return",
+    "using",
+    "namespace",
+    "struct",
+    "class",
+    "public",
+    "private",
+    "protected",
+    "const",
+    "constexpr",
+    "static",
+    "inline",
+    "template",
+    "typename",
+    "typedef",
+    "sizeof",
+    "new",
+    "delete",
+    "try",
+    "catch",
+    "throw",
+    "true",
+    "false",
+    "nullptr",
+    "and",
+    "or",
+    "not",
+    "virtual",
+    "override",
+    "final",
+    "explicit",
+    "operator",
+    "enum",
+    "union",
+    "extern",
+    "mutable",
+    "noexcept",
+}
+CPP_TYPES = {
+    "int",
+    "long",
+    "short",
+    "char",
+    "bool",
+    "void",
+    "double",
+    "float",
+    "auto",
+    "signed",
+    "unsigned",
+    "size_t",
+    "int64_t",
+    "uint64_t",
+    "int32_t",
+    "uint32_t",
+    "string",
+    "vector",
+    "pair",
+    "tuple",
+    "array",
+    "map",
+    "unordered_map",
+    "set",
+    "unordered_set",
+    "multiset",
+    "queue",
+    "deque",
+    "stack",
+    "priority_queue",
+    "bitset",
+    "istream",
+    "ostream",
+    "ifstream",
+    "ofstream",
+    "stringstream",
+}
+CPP_INCLUDE_ANGLE_RE = re.compile(r"#\s*include([ \t]*)(<[^>\n]+>)")
+CPP_PREPROC_RE = re.compile(r"#\s*[A-Za-z_][A-Za-z0-9_]*")
+CPP_STRING_RE = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
+CPP_NUMBER_RE = re.compile(
+    r"0[xX][0-9a-fA-F']+[uUlL]*|0[bB][01']+[uUlL]*|(?:\d[\d']*\.\d[\d']*|\d[\d']*\.?|\.\d[\d']*)(?:[eE][+-]?\d[\d']*)?[uUlLfF]*"
+)
+CPP_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def highlight_cpp(code: str) -> str:
+    """Syntax-highlight C++ code in a single pass preserving all whitespace."""
+    out: list[str] = []
+    n = len(code)
+    idx = 0
+    at_line_start = True
+
+    while idx < n:
+        ch = code[idx]
+
+        if ch == "\n":
+            out.append(ch)
+            idx += 1
+            at_line_start = True
+            continue
+
+        if ch in " \t\r":
+            out.append(ch)
+            idx += 1
+            continue
+
+        # Block comment /* ... */
+        if code.startswith("/*", idx):
+            end = code.find("*/", idx + 2)
+            end = n if end == -1 else end + 2
+            out.append(
+                f'<span class="tok-comment">{html.escape(code[idx:end])}</span>'
+            )
+            idx = end
+            at_line_start = False
+            continue
+
+        # Line comment // ...
+        if code.startswith("//", idx):
+            end = code.find("\n", idx + 2)
+            end = n if end == -1 else end
+            out.append(
+                f'<span class="tok-comment">{html.escape(code[idx:end])}</span>'
+            )
+            idx = end
+            at_line_start = False
+            continue
+
+        # Preprocessor directive at start of line (optional leading spaces)
+        if at_line_start and ch == "#":
+            inc_match = CPP_INCLUDE_ANGLE_RE.match(code, idx)
+            if inc_match:
+                directive_end = inc_match.start(1)
+                out.append(
+                    f'<span class="tok-preproc">{html.escape(code[idx:directive_end])}</span>'
+                )
+                out.append(inc_match.group(1))
+                out.append(
+                    f'<span class="tok-string">{html.escape(inc_match.group(2))}</span>'
+                )
+                idx = inc_match.end()
+                at_line_start = False
+                continue
+
+            pre_match = CPP_PREPROC_RE.match(code, idx)
+            if pre_match:
+                out.append(
+                    f'<span class="tok-preproc">{html.escape(pre_match.group(0))}</span>'
+                )
+                idx = pre_match.end()
+                at_line_start = False
+                continue
+
+        at_line_start = False
+
+        # String or char literal
+        if ch in ('"', "'"):
+            str_match = CPP_STRING_RE.match(code, idx)
+            if str_match:
+                out.append(
+                    f'<span class="tok-string">{html.escape(str_match.group(0))}</span>'
+                )
+                idx = str_match.end()
+                continue
+
+        # Numeric literal (avoid matching lone '.')
+        if ch.isdigit() or (ch == "." and idx + 1 < n and code[idx + 1].isdigit()):
+            num_match = CPP_NUMBER_RE.match(code, idx)
+            if num_match:
+                out.append(
+                    f'<span class="tok-number">{html.escape(num_match.group(0))}</span>'
+                )
+                idx = num_match.end()
+                continue
+
+        # Identifier (keyword, type/namespace, function call, or plain identifier)
+        if ch.isalpha() or ch == "_":
+            ident_match = CPP_IDENT_RE.match(code, idx)
+            if ident_match:
+                word = ident_match.group(0)
+                end = ident_match.end()
+                rest_pos = end
+                while rest_pos < n and code[rest_pos] in " \t":
+                    rest_pos += 1
+                if word in CPP_KEYWORDS:
+                    out.append(f'<span class="tok-keyword">{html.escape(word)}</span>')
+                elif word in CPP_TYPES or code.startswith("::", end):
+                    out.append(f'<span class="tok-type">{html.escape(word)}</span>')
+                elif rest_pos < n and code[rest_pos] == "(":
+                    out.append(f'<span class="tok-func">{html.escape(word)}</span>')
+                else:
+                    out.append(html.escape(word))
+                idx = end
+                continue
+
+        out.append(html.escape(ch))
+        idx += 1
+
+    return "".join(out)
+
 
 def parse_list_value(raw: str) -> list[str]:
     """Parse categories from inline YAML array or comma-separated string."""
@@ -298,14 +510,18 @@ def markdown_to_html(md: str) -> str:
             lang_class = (
                 f' class="language-{html.escape(lang, quote=True)}"' if lang else ""
             )
-            escaped_code = html.escape("\n".join(code_lines))
+            raw_code = "\n".join(code_lines)
+            if lang.lower() in CPP_LANGS:
+                rendered_code = highlight_cpp(raw_code)
+            else:
+                rendered_code = html.escape(raw_code)
             out.append(
                 '<div class="code-block">\n'
                 '  <div class="code-block-header">\n'
                 f'    <span class="code-lang">{escaped_lang}</span>\n'
                 '    <button type="button" class="copy-btn">コピー</button>\n'
                 "  </div>\n"
-                f"  <pre><code{lang_class}>{escaped_code}</code></pre>\n"
+                f"  <pre><code{lang_class}>{rendered_code}</code></pre>\n"
                 "</div>"
             )
             continue
