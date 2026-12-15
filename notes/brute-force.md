@@ -5,44 +5,43 @@ categories: [アルゴリズム, 配列・文字列]
 
 二重ループで全組み合わせを試す全探索と、2次元グリッド（盤面）の探索パターン。
 
-## 基本の型
-- **2つのリストからの全探索**：2つの配列から1つずつ選ぶ全組み合わせは `for (i)` の中に `for (j)` を入れてすべて試す。
-- **1つの配列からのペア全探索**：異なる2要素のペアを重複・順序違いなく数えるときは、内側ループを `for (int j = i + 1; j < n; j++)` として自分の後ろだけと組を作る。
-- **2次元グリッド（表）の探索**：`vector<string> v(h);` で盤面を保持し、隣り合うマスのペアを重複なく数えるときは「右（`j + 1`）」と「下（`i + 1`）」の2方向だけを見る。
-- **計算量の目安**：競プロではループ回数がおおよそ `10^7` 〜 `10^8` 回程度までなら 1〜2 秒で間に合う。
+## よく使う型
+- **2つの配列からの全探索** : `for (i)` の中に `for (j)` を入れてすべての組み合わせを試す
+- **1つの配列からのペア全探索** : 重複や順序違いを防ぐため、内側を `for (int j = i + 1; j < n; j++)` にする
+- **2次元グリッドの隣り合うペア探索** : 右（`j + 1`）と下（`i + 1`）の2方向だけを見て重複なく数える
+- **計算量の目安** : 競プロではループ回数がおおよそ `10^7` 〜 `10^8` 回程度までなら 1〜2 秒で間に合う
 
 ## 使用例
 
 ```cpp
-#include <iostream>
-#include <string>
-#include <vector>
-using namespace std;
-
-int main() {
-    // 1つの配列から異なる2枚を選ぶペア全探索
-    int n = 4;
-    vector<int> a = {1, 2, 3, 4};
-    int pair_cnt = 0;
-    for (int i = 0; i < n; i++) {
-        for (int j = i + 1; j < n; j++) {
-            if (a[i] + a[j] == 5) pair_cnt++;
-        }
+// 2つの配列から 1 つずつ選ぶ全組み合わせ
+int ways = 0;
+for (int i = 0; i < n; i++) {
+    for (int j = 0; j < m; j++) {
+        if (a[i] + b[j] <= k) ways++;
     }
+}
 
-    // 2次元グリッドで隣り合う '.' 同士のペアを数える
-    int h, w;
-    cin >> h >> w;
-    vector<string> grid(h);
-    for (int i = 0; i < h; i++) cin >> grid[i];
+// 1つの配列から異なる 2 枚を選ぶペア全探索
+int pair_cnt = 0;
+for (int i = 0; i < n; i++) {
+    for (int j = i + 1; j < n; j++) {
+        if (a[i] + a[j] == 5) pair_cnt++;
+    }
+}
 
-    int adj = 0;
-    for (int i = 0; i < h; i++) {
-        for (int j = 0; j < w; j++) {
-            if (grid[i][j] != '.') continue;
-            if (j + 1 < w && grid[i][j + 1] == '.') adj++;
-            if (i + 1 < h && grid[i + 1][j] == '.') adj++;
-        }
+// 2次元グリッドで隣り合う '.' 同士のペアを数える
+int h, w;
+cin >> h >> w;
+vector<string> grid(h);
+for (int i = 0; i < h; i++) cin >> grid[i];
+
+int adj = 0;
+for (int i = 0; i < h; i++) {
+    for (int j = 0; j < w; j++) {
+        if (grid[i][j] != '.') continue;
+        if (j + 1 < w && grid[i][j + 1] == '.') adj++;
+        if (i + 1 < h && grid[i + 1][j] == '.') adj++;
     }
 }
 ```
